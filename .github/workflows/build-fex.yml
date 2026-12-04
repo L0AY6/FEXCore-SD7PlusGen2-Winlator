@@ -55,6 +55,9 @@ jobs:
           -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
           -DCMAKE_C_COMPILER=aarch64-w64-mingw32-clang \
           -DCMAKE_CXX_COMPILER=aarch64-w64-mingw32-clang++ \
+          -DCMAKE_ASM_COMPILER=aarch64-w64-mingw32-clang \
+          -DCMAKE_DLLTOOL=aarch64-w64-mingw32-dlltool \
+          -DCMAKE_RC_COMPILER=aarch64-w64-mingw32-windres \
           -DCMAKE_BUILD_TYPE=Release \
           -DBUILD_TESTS=False \
           -DENABLE_LTO=True \
@@ -71,6 +74,9 @@ jobs:
           -DCMAKE_SYSTEM_PROCESSOR=arm64ec \
           -DCMAKE_C_COMPILER=arm64ec-w64-mingw32-clang \
           -DCMAKE_CXX_COMPILER=arm64ec-w64-mingw32-clang++ \
+          -DCMAKE_ASM_COMPILER=arm64ec-w64-mingw32-clang \
+          -DCMAKE_DLLTOOL=arm64ec-w64-mingw32-dlltool \
+          -DCMAKE_RC_COMPILER=arm64ec-w64-mingw32-windres \
           -DCMAKE_BUILD_TYPE=Release \
           -DBUILD_TESTS=False \
           -DENABLE_LTO=True \
