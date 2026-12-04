@@ -1,0 +1,85 @@
+name: Build Custom FEXCore for Winlator Ludashi (SD 7+ Gen 2)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-fex:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Install Build Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake ninja-build git python3 curl xz-utils nasm
+
+    - name: Download LLVM-MinGW with ARM64EC Support
+      run: |
+        curl -L -o llvm-mingw.tar.xz https://github.com
+        tar -xf llvm-mingw.tar.xz
+        mv llvm-mingw-20240619-ucrt-ubuntu-20.04-x86_64 $HOME/llvm-mingw
+        echo "$HOME/llvm-mingw/bin" >> $GITHUB_PATH
+
+    - name: Clone FEX-Emu Source
+      run: |
+        git clone --depth=1 --recurse-submodules https://github.com fex-src
+    - name: Apply SD 7+ Gen 2 & Gaming Performance Patches
+      run: |
+        python3 - << 'EOF'
+        import os
+
+        cmake_path = "fex-src/CMakeLists.txt"
+        with open(cmake_path, "r") as f:
+            code = f.read()
+
+        # Optimize for Cortex-X2 / Snapdragon 7+ Gen 2 (ARMv9-A + SVE2 + FP16 + DotProd)
+        opt_flags = '''
+        set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O3 -mcpu=cortex-x2 -mtune=cortex-x2 -march=armv9-a+sve2+fp16+dotprod -flto=thin -DNDEBUG")
+        set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -mcpu=cortex-x2 -mtune=cortex-x2 -march=armv9-a+sve2+fp16+dotprod -flto=thin -DNDEBUG")
+        '''
+        code = code.replace("project(FEX)", "project(FEX)\n" + opt_flags)
+        with open(cmake_path, "w") as f:
+            f.write(code)
+        EOF
+
+    - name: Build libwow64fex.dll (32-bit x86 Translation)
+      run: |
+        mkdir -p build-wow64 && cd build-wow64
+        cmake -G Ninja ../fex-src \
+          -DCMAKE_SYSTEM_NAME=Windows \
+          -DCMAKE_C_COMPILER=aarch64-w64-mingw32-clang \
+          -DCMAKE_CXX_COMPILER=aarch64-w64-mingw32-clang++ \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DBUILD_TESTS=False \
+          -DENABLE_LTO=True \
+          -DENABLE_ASSERTIONS=False \
+          -DBUILD_THUNKS=False \
+          -DMINGW_TRIPLE=aarch64-w64-mingw32
+        ninja wow64fex
+    - name: Build libarm64ecfex.dll (64-bit x86_64 Translation)
+      run: |
+        mkdir -p build-arm64ec && cd build-arm64ec
+        cmake -G Ninja ../fex-src \
+          -DCMAKE_SYSTEM_NAME=Windows \
+          -DCMAKE_C_COMPILER=arm64ec-w64-mingw32-clang \
+          -DCMAKE_CXX_COMPILER=arm64ec-w64-mingw32-clang++ \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DBUILD_TESTS=False \
+          -DENABLE_LTO=True \
+          -DENABLE_ASSERTIONS=False \
+          -DBUILD_THUNKS=False \
+          -DMINGW_TRIPLE=arm64ec-w64-mingw32
+        ninja arm64ecfex
+
+    - name: Package Custom FEXCore DLLs
+      run: |
+        mkdir -p output
+        find build-wow64 -name "libwow64fex.dll" -exec cp {} output/ \;
+        find build-arm64ec -name "libarm64ecfex.dll" -exec cp {} output/ \;
+        ls -lh output/
+
+    - name: Upload Custom FEXCore Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: FEXCore-SD7PlusGen2-Ludashi
+        path: output/
