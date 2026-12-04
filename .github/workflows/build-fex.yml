@@ -1,6 +1,8 @@
 name: Build Custom FEXCore for Winlator Ludashi (SD 7+ Gen 2)
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -14,24 +16,11 @@ jobs:
         sudo apt-get install -y cmake ninja-build git python3 curl xz-utils nasm
 
     - name: Download LLVM-MinGW with ARM64EC Support
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        python3 - << 'EOF'
-        import urllib.request, json, re, subprocess
-
-        def get_url(repo):
-            req = urllib.request.Request(f"https://github.com{repo}/releases", headers={"User-Agent": "Mozilla/5.0"})
-            data = json.loads(urllib.request.urlopen(req).read().decode())
-            for rel in data:
-                for asset in rel.get("assets", []):
-                    name = asset.get("name", "")
-                    if "ucrt-ubuntu" in name and "x86_64.tar.xz" in name:
-                        return asset["browser_download_url"]
-            return None
-
-        url = get_url("bylaws/llvm-mingw") or get_url("mstorsjo/llvm-mingw")
-        print("Downloading:", url)
-        subprocess.run(["curl", "-fL", "-o", "llvm-mingw.tar.xz", url], check=True)
-        EOF
+        gh release download -R bylaws/llvm-mingw -p "*ucrt-ubuntu*x86_64.tar.xz" -O llvm-mingw.tar.xz || \
+        gh release download -R mstorsjo/llvm-mingw -p "*ucrt-ubuntu*x86_64.tar.xz" -O llvm-mingw.tar.xz
         mkdir -p $HOME/llvm-mingw
         tar -xf llvm-mingw.tar.xz -C $HOME/llvm-mingw --strip-components=1
         echo "$HOME/llvm-mingw/bin" >> $GITHUB_PATH
