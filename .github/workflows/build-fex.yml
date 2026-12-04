@@ -11,28 +11,31 @@ jobs:
     - name: Install Build Dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y cmake ninja-build git python3 curl xz-utils nasm
+        sudo apt-get install -y cmake ninja-build git python3 curl xz-utils nasm jq
 
     - name: Download LLVM-MinGW with ARM64EC Support
       run: |
-        curl -L -o llvm-mingw.tar.xz https://github.com
-        tar -xf llvm-mingw.tar.xz
-        mv llvm-mingw-20240619-ucrt-ubuntu-20.04-x86_64 $HOME/llvm-mingw
+        URL=$(curl -s https://github.com | jq -r '.assets[] | select(.name | test("ucrt-ubuntu.*x86_64\\.tar\\.xz$")) | .browser_download_url' | head -n 1)
+        if [ -z "$URL" ]; then
+          URL=$(curl -s https://github.com | jq -r '.assets[] | select(.name | test("ucrt-ubuntu.*x86_64\\.tar\\.xz$")) | .browser_download_url' | head -n 1)
+        fi
+        echo "Downloading: $URL"
+        curl -fL -o llvm-mingw.tar.xz "$URL"
+        mkdir -p $HOME/llvm-mingw
+        tar -xf llvm-mingw.tar.xz -C $HOME/llvm-mingw --strip-components=1
         echo "$HOME/llvm-mingw/bin" >> $GITHUB_PATH
 
     - name: Clone FEX-Emu Source
       run: |
         git clone --depth=1 --recurse-submodules https://github.com fex-src
+
     - name: Apply SD 7+ Gen 2 & Gaming Performance Patches
       run: |
         python3 - << 'EOF'
-        import os
-
         cmake_path = "fex-src/CMakeLists.txt"
         with open(cmake_path, "r") as f:
             code = f.read()
 
-        # Optimize for Cortex-X2 / Snapdragon 7+ Gen 2 (ARMv9-A + SVE2 + FP16 + DotProd)
         opt_flags = '''
         set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O3 -mcpu=cortex-x2 -mtune=cortex-x2 -march=armv9-a+sve2+fp16+dotprod -flto=thin -DNDEBUG")
         set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -mcpu=cortex-x2 -mtune=cortex-x2 -march=armv9-a+sve2+fp16+dotprod -flto=thin -DNDEBUG")
@@ -56,6 +59,7 @@ jobs:
           -DBUILD_THUNKS=False \
           -DMINGW_TRIPLE=aarch64-w64-mingw32
         ninja wow64fex
+
     - name: Build libarm64ecfex.dll (64-bit x86_64 Translation)
       run: |
         mkdir -p build-arm64ec && cd build-arm64ec
