@@ -52,6 +52,7 @@ jobs:
         mkdir -p build-wow64 && cd build-wow64
         cmake -G Ninja ../fex-src \
           -DCMAKE_SYSTEM_NAME=Windows \
+          -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
           -DCMAKE_C_COMPILER=aarch64-w64-mingw32-clang \
           -DCMAKE_CXX_COMPILER=aarch64-w64-mingw32-clang++ \
           -DCMAKE_BUILD_TYPE=Release \
@@ -67,6 +68,7 @@ jobs:
         mkdir -p build-arm64ec && cd build-arm64ec
         cmake -G Ninja ../fex-src \
           -DCMAKE_SYSTEM_NAME=Windows \
+          -DCMAKE_SYSTEM_PROCESSOR=arm64ec \
           -DCMAKE_C_COMPILER=arm64ec-w64-mingw32-clang \
           -DCMAKE_CXX_COMPILER=arm64ec-w64-mingw32-clang++ \
           -DCMAKE_BUILD_TYPE=Release \
