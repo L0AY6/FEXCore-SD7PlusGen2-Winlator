@@ -26,8 +26,10 @@ jobs:
         echo "$HOME/llvm-mingw/bin" >> $GITHUB_PATH
 
     - name: Clone FEX-Emu Source
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        git clone --depth=1 --recurse-submodules https://github.com fex-src
+        gh repo clone FEX-Emu/FEX fex-src -- --depth=1 --recurse-submodules
 
     - name: Apply SD 7+ Gen 2 & Gaming Performance Patches
       run: |
